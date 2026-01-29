@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Day Hospital - Budrio</title>
+    <style>
+        /* === RESET E BASE === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #2c3e50;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* === CONTAINER PRINCIPALE === */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* === HEADER === */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 1.5rem;
+            margin-bottom: 0.2rem;
+            font-weight: 600;
+        }
+
+        .header-left p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        /* === TOOLBAR === */
+        .toolbar {
+            background: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .toolbar-left {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .week-navigation {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: #f9fafb;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+        }
+
+        .week-nav-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .week-nav-btn:hover {
+            background: #5568d3;
+            transform: scale(1.1);
+        }
+
+        .current-week {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #1f2937;
+            min-width: 250px;
+            text-align: center;
+        }
+
+        /* === FILTRI === */
+        .filters-bar {
+            background: white;
+            padding: 1rem 2rem;
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .filter-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-group select {
+            padding: 0.5rem 0.8rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            min-width: 150px;
+            cursor: pointer;
+        }
+
+        /* === AREA AGENDA === */
+        .agenda-area {
+            flex: 1;
+            overflow: auto;
+            padding: 1rem;
+        }
+
+        .agenda-wrapper {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.07);
+            overflow: hidden;
+        }
+
+        /* === GRIGLIA CALENDARIO === */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: 70px repeat(7, 1fr);
+            min-width: 1000px;
+        }
+
+        /* === HEADER GIORNI === */
+        .time-column-header {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 1rem;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #6b7280;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .day-header {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 1rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .day-header.today {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .day-name {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.2rem;
+        }
+
+        .day-date {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        /* === CELLE ORARIE === */
+        .time-cell {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 0.5rem;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .slot-cell {
+            min-height: 60px;
+            border: 1px solid #e5e7eb;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        .slot-cell:hover {
+            background: #f0f9ff;
+        }
+
+        .slot-cell.weekend {
+            background: #fafafa;
+        }
+
+        .slot-cell.weekend:hover {
+            background: #f5f5f5;
+        }
+
+        .slot-cell.drop-target {
+            background: #dbeafe !important;
+            border: 2px dashed #3b82f6 !important;
+        }
+
+        /* === APPUNTAMENTI === */
+        .appointment {
+            position: absolute;
+            left: 3px;
+            right: 3px;
+            border-radius: 6px;
+            padding: 8px;
+            cursor: move;
+            transition: all 0.2s;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid rgba(0,0,0,0.2);
+            user-select: none;
+        }
+
+        .appointment:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .appointment.selected {
+            box-shadow: 0 0 0 3px #3b82f6;
+            z-index: 15;
+        }
+
+        .appointment.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .appointment-content {
+            pointer-events: none;
+        }
+
+        .appointment-patient {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .appointment-detail {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .appointment-time {
+            font-size: 0.75rem;
+            font-weight: 600;
+            opacity: 0.8;
+            margin-top: 4px;
+        }
+
+        /* === RESIZE HANDLE === */
+        .resize-handle {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            cursor: ns-resize;
+            background: rgba(0,0,0,0.1);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .appointment:hover .resize-handle {
+            opacity: 1;
+        }
+
+        /* === QUICK INPUT MODAL === */
+        .quick-input-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 999;
+        }
+
+        .quick-input-overlay.active {
+            display: block;
+        }
+
+        .quick-input-modal {
+            display: none;
+            position: fixed;
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            min-width: 350px;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .quick-input-modal.active {
+            display: block;
+            animation: popIn 0.2s;
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .quick-input-header {
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .quick-input-header h3 {
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+
+        .quick-input-info {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 0.3rem;
+        }
+
+        .quick-input-body {
+            margin-bottom: 1rem;
+        }
+
+        .quick-input-field {
+            margin-bottom: 1rem;
+        }
+
+        .quick-input-field label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.3rem;
+        }
+
+        .quick-input-field input,
+        .quick-input-field select,
+        .quick-input-field textarea {
+            width: 100%;
+            padding: 0.7rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+
+        .quick-input-field textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .quick-input-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        /* === CONTEXT MENU === */
+        .context-menu {
+            display: none;
+            position: fixed;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 2000;
+            min-width: 180px;
+            padding: 0.5rem 0;
+        }
+
+        .context-menu.active {
+            display: block;
+        }
+
+        .context-menu-item {
+            padding: 0.7rem 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            font-size: 0.9rem;
+            color: #374151;
+            transition: all 0.2s;
+        }
+
+        .context-menu-item:hover {
+            background: #f3f4f6;
+        }
+
+        .context-menu-item.danger {
+            color: #ef4444;
+        }
+
+        .context-menu-item.danger:hover {
+            background: #fee2e2;
+        }
+
+        .context-menu-divider {
+            height: 1px;
+            background: #e5e7eb;
+            margin: 0.5rem 0;
+        }
+
+        /* === LEGENDA === */
+        .legend-bar {
+            background: white;
+            padding: 1rem 2rem;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            overflow-x: auto;
+        }
+
+        .legend-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .legend-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+
+        .legend-color {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .legend-label {
+            font-size: 0.85rem;
+            color: #374151;
+        }
+
+        /* === NOTIFICHE === */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            z-index: 2000;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            animation: slideInRight 0.3s;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification.success {
+            background: #10b981;
+            color: white;
+        }
+
+        .notification.error {
+            background: #ef4444;
+            color: white;
+        }
+
+        .notification.info {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .notification.warning {
+            background: #f59e0b;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- CONTAINER PRINCIPALE -->
+    <div class="app-container">
+        
+        <!-- HEADER -->
+        <header class="header">
+            <div class="header-left">
+                <h1>📅 Agenda Day Hospital</h1>
+                <p>Ospedale di Budrio - Sistema Gestione Appuntamenti</p>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" onclick="window.location.href='agenda_config.html'">
+                    ⚙️ Configurazione
+                </button>
+            </div>
+        </header>
+
+        <!-- TOOLBAR -->
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <button class="btn btn-secondary" id="btn-today">
+                    📍 Oggi
+                </button>
+                <button class="btn btn-secondary" id="btn-copy" disabled>
+                    📋 Copia
+                </button>
+                <button class="btn btn-secondary" id="btn-paste" disabled>
+                    📄 Incolla
+                </button>
+                <button class="btn btn-secondary" id="btn-delete" disabled>
+                    🗑️ Elimina
+                </button>
+            </div>
+
+            <div class="week-navigation">
+                <button class="week-nav-btn" id="btn-prev-week">◀</button>
+                <div class="current-week" id="current-week">
+                    Caricamento...
+                </div>
+                <button class="week-nav-btn" id="btn-next-week">▶</button>
+            </div>
+        </div>
+
+        <!-- FILTRI -->
+        <div class="filters-bar" id="filters-bar">
+            <!-- Generato da JS in base alla configurazione -->
+        </div>
+
+        <!-- AREA AGENDA -->
+        <div class="agenda-area">
+            <div class="agenda-wrapper">
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- Generato dinamicamente da JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- LEGENDA -->
+        <div class="legend-bar">
+            <div class="legend-title">Prestazioni</div>
+            <div class="legend-items" id="legend-items">
+                <!-- Generato da JS in base alla configurazione -->
+            </div>
+        </div>
+    </div>
+
+    <!-- OVERLAY -->
+    <div class="quick-input-overlay" id="quick-input-overlay"></div>
+
+    <!-- QUICK INPUT MODAL -->
+    <div class="quick-input-modal" id="quick-input-modal">
+        <div class="quick-input-header">
+            <h3>✏️ Nuovo Appuntamento</h3>
+            <div class="quick-input-info" id="quick-input-info"></div>
+        </div>
+        <div class="quick-input-body">
+            <div class="quick-input-field">
+                <label>Paziente</label>
+                <input type="text" id="quick-patient" placeholder="Nome paziente..." autofocus>
+            </div>
+            <div class="quick-input-field">
+                <label>Prestazione</label>
+                <select id="quick-prestazione">
+                    <!-- Popolato da configurazione -->
+                </select>
+            </div>
+            <div class="quick-input-field">
+                <label>Ambulatorio</label>
+                <select id="quick-ambulatorio">
+                    <!-- Popolato da configurazione -->
+                </select>
+            </div>
+            <div class="quick-input-field">
+                <label>Note (opzionale)</label>
+                <textarea id="quick-notes" placeholder="Note aggiuntive..."></textarea>
+            </div>
+        </div>
+        <div class="quick-input-actions">
+            <button class="btn btn-secondary" id="btn-cancel-quick">Annulla</button>
+            <button class="btn btn-primary" id="btn-save-quick">💾 Salva</button>
+        </div>
+    </div>
+
+    <!-- CONTEXT MENU -->
+    <div class="context-menu" id="context-menu">
+        <div class="context-menu-item" id="menu-edit">
+            ✏️ Modifica
+        </div>
+        <div class="context-menu-item" id="menu-copy">
+            📋 Copia
+        </div>
+        <div class="context-menu-item" id="menu-paste">
+            📄 Incolla qui
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item danger" id="menu-delete">
+            🗑️ Elimina
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        // === CARICAMENTO CONFIGURAZIONE ===
+        let config = null;
+
+        function loadConfig() {
+            try {
+                const saved = localStorage.getItem('agendaConfig');
+                if (saved) {
+                    config = JSON.parse(saved);
+                    console.log('✅ Configurazione caricata:', config);
+                } else {
+                    // Configurazione predefinita
+                    config = {
+                        workingDays: ['mon', 'tue', 'wed', 'thu', 'fri'],
+                        startTime: '08:00',
+                        endTime: '18:00',
+                        slotDuration: 10,
+                        ambulatori: ['Ambulatorio 1', 'Ambulatorio 2', 'Ambulatorio 3', 'Sala medicazioni'],
+                        prestazioni: [
+                            { id: 'ctrl_press', nome: 'Controllo pressorio', slots: 1, colore: '#4CAF50' },
+                            { id: 'iniezione', nome: 'Iniezione', slots: 1, colore: '#2196F3' },
+                            { id: 'medicazione', nome: 'Medicazione', slots: 2, colore: '#FF9800' },
+                            { id: 'prelievo', nome: 'Prelievo', slots: 1, colore: '#9C27B0' }
+                        ],
+                        operatori: [
+                            { nome: 'Luca', ruolo: 'infermiere' },
+                            { nome: 'Maria', ruolo: 'infermiere' },
+                            { nome: 'Giuseppe', ruolo: 'oss' }
+                        ]
+                    };
+                    console.log('📋 Uso configurazione predefinita');
+                }
+            } catch (error) {
+                console.error('Errore caricamento config:', error);
+                showNotification('⚠️ Errore caricamento configurazione', 'warning');
+            }
+        }
+
+        // === VARIABILI GLOBALI ===
+        const SLOT_HEIGHT = 60; // px
+        let appointments = [];
+        let selectedAppointment = null;
+        let copiedAppointment = null;
+        let draggedAppointment = null;
+        let currentWeekStart = null;
+
+        // Conversione prestazioni in mappa
+        let prestazioni = {};
+
+        // === INIZIALIZZAZIONE ===
+        function init() {
+            loadConfig();
+            
+            // Converti prestazioni in mappa
+            prestazioni = {};
+            config.prestazioni.forEach(p => {
+                prestazioni[p.id] = p;
+            });
+            
+            // Popola filtri e legenda
+            populateFilters();
+            populateLegend();
+            populateQuickInputSelects();
+            
+            setCurrentWeek();
+            renderCalendar();
+            setupEventListeners();
+            
+            // Dati di esempio
+            appointments = [
+                {
+                    id: 'app1',
+                    date: '2025-01-29',
+                    time: '08:00',
+                    slots: 1,
+                    patient: 'Mario Rossi',
+                    prestazione: 'ctrl_press',
+                    ambulatorio: config.ambulatori[0],
+                    notes: 'Prima visita'
+                }
+            ];
+            
+            renderAppointments();
+            
+            showNotification('✅ Agenda caricata con configurazione personalizzata', 'success');
+        }
+
+        // === POPOLA FILTRI ===
+        function populateFilters() {
+            const filtersBar = document.getElementById('filters-bar');
+            
+            // Ambulatori
+            const ambulatoriOptions = config.ambulatori.map(amb => 
+                `<option value="${amb}">${amb}</option>`
+            ).join('');
+            
+            // Prestazioni
+            const prestazioniOptions = config.prestazioni.map(p => 
+                `<option value="${p.id}">${p.nome}</option>`
+            ).join('');
+            
+            // Operatori
+            const operatoriOptions = config.operatori.map(op => 
+                `<option value="${op.nome}">${op.nome}</option>`
+            ).join('');
+            
+            filtersBar.innerHTML = `
+                <div class="filter-group">
+                    <label>Ambulatorio</label>
+                    <select id="filter-ambulatorio">
+                        <option value="all">Tutti</option>
+                        ${ambulatoriOptions}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Prestazione</label>
+                    <select id="filter-prestazione">
+                        <option value="all">Tutte</option>
+                        ${prestazioniOptions}
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Operatore</label>
+                    <select id="filter-operatore">
+                        <option value="all">Tutti</option>
+                        ${operatoriOptions}
+                    </select>
+                </div>
+            `;
+        }
+
+        // === POPOLA LEGENDA ===
+        function populateLegend() {
+            const legendItems = document.getElementById('legend-items');
+            legendItems.innerHTML = config.prestazioni.map(p => `
+                <div class="legend-item">
+                    <div class="legend-color" style="background: ${p.colore};"></div>
+                    <span class="legend-label">${p.nome} (${p.slots * config.slotDuration} min)</span>
+                </div>
+            `).join('');
+        }
+
+        // === POPOLA SELECT QUICK INPUT ===
+        function populateQuickInputSelects() {
+            // Prestazioni
+            const prestazioniSelect = document.getElementById('quick-prestazione');
+            prestazioniSelect.innerHTML = config.prestazioni.map(p => `
+                <option value="${p.id}">${p.nome} (${p.slots * config.slotDuration} min)</option>
+            `).join('');
+            
+            // Ambulatori
+            const ambulatoriSelect = document.getElementById('quick-ambulatorio');
+            ambulatoriSelect.innerHTML = config.ambulatori.map(amb => `
+                <option value="${amb}">${amb}</option>
+            `).join('');
+        }
+
+        // === SETTIMANA CORRENTE ===
+        function setCurrentWeek() {
+            const today = new Date();
+            const day = today.getDay();
+            const diff = day === 0 ? -6 : 1 - day;
+            
+            currentWeekStart = new Date(today);
+            currentWeekStart.setDate(today.getDate() + diff);
+            currentWeekStart.setHours(0, 0, 0, 0);
+            
+            updateWeekDisplay();
+        }
+
+        function updateWeekDisplay() {
+            const endDate = new Date(currentWeekStart);
+            endDate.setDate(endDate.getDate() + 6);
+            
+            const formatter = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' });
+            const startStr = formatter.format(currentWeekStart);
+            const endStr = formatter.format(endDate);
+            const year = currentWeekStart.getFullYear();
+            
+            document.getElementById('current-week').textContent = `${startStr} - ${endStr} ${year}`;
+        }
+
+        // === RENDER CALENDARIO ===
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+            
+            // Header
+            grid.innerHTML += '<div class="time-column-header">Ora</div>';
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(currentWeekStart);
+                date.setDate(date.getDate() + i);
+                
+                const isToday = date.getTime() === today.getTime();
+                const dayNames = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'];
+                
+                grid.innerHTML += `
+                    <div class="day-header ${isToday ? 'today' : ''}">
+                        <div class="day-name">${dayNames[date.getDay()]}</div>
+                        <div class="day-date">${date.getDate()}</div>
+                    </div>
+                `;
+            }
+            
+            // Slot orari dalla configurazione
+            const [startH, startM] = config.startTime.split(':').map(Number);
+            const [endH, endM] = config.endTime.split(':').map(Number);
+            
+            const startMinutes = startH * 60 + startM;
+            const endMinutes = endH * 60 + endM;
+            const totalSlots = Math.floor((endMinutes - startMinutes) / config.slotDuration);
+            
+            for (let slot = 0; slot < totalSlots; slot++) {
+                const minutes = startMinutes + (slot * config.slotDuration);
+                const hour = Math.floor(minutes / 60);
+                const min = minutes % 60;
+                const timeStr = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+                
+                grid.innerHTML += `<div class="time-cell">${timeStr}</div>`;
+                
+                for (let day = 0; day < 7; day++) {
+                    const date = new Date(currentWeekStart);
+                    date.setDate(date.getDate() + day);
+                    const dateStr = formatDate(date);
+                    const isWeekend = date.getDay() === 0 || date.getDay() === 6;
+                    
+                    const cell = document.createElement('div');
+                    cell.className = `slot-cell ${isWeekend ? 'weekend' : ''}`;
+                    cell.dataset.date = dateStr;
+                    cell.dataset.time = timeStr;
+                    cell.dataset.slot = slot;
+                    
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        // === RENDER APPUNTAMENTI ===
+        function renderAppointments() {
+            document.querySelectorAll('.appointment').forEach(el => el.remove());
+            
+            appointments.forEach(app => {
+                const cell = document.querySelector(`.slot-cell[data-date="${app.date}"][data-time="${app.time}"]`);
+                if (!cell) return;
+                
+                const prestazione = prestazioni[app.prestazione];
+                if (!prestazione) return;
+                
+                const height = (app.slots * SLOT_HEIGHT) - 6;
+                
+                const appEl = document.createElement('div');
+                appEl.className = 'appointment';
+                appEl.dataset.id = app.id;
+                appEl.draggable = true;
+                appEl.style.backgroundColor = prestazione.colore;
+                appEl.style.color = getContrastColor(prestazione.colore);
+                appEl.style.height = `${height}px`;
+                
+                const endTime = calculateEndTime(app.time, app.slots);
+                
+                appEl.innerHTML = `
+                    <div class="appointment-content">
+                        <div class="appointment-patient">${app.patient}</div>
+                        <div class="appointment-detail">${prestazione.nome}</div>
+                        <div class="appointment-time">${app.time} - ${endTime}</div>
+                    </div>
+                    <div class="resize-handle"></div>
+                `;
+                
+                cell.appendChild(appEl);
+                setupAppointmentEvents(appEl, app);
+            });
+        }
+
+        // === EVENTI APPUNTAMENTO ===
+        function setupAppointmentEvents(el, app) {
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectAppointment(app.id);
+            });
+            
+            el.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                editAppointment(app.id);
+            });
+            
+            el.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                selectAppointment(app.id);
+                showContextMenu(e.clientX, e.clientY);
+            });
+            
+            el.addEventListener('dragstart', (e) => {
+                draggedAppointment = app;
+                el.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+            
+            el.addEventListener('dragend', (e) => {
+                el.classList.remove('dragging');
+                document.querySelectorAll('.drop-target').forEach(cell => {
+                    cell.classList.remove('drop-target');
+                });
+            });
+            
+            const handle = el.querySelector('.resize-handle');
+            handle.addEventListener('mousedown', (e) => {
+                e.stopPropagation();
+                startResize(app, e);
+            });
+        }
+
+        // === EVENTI CELLE ===
+        function setupEventListeners() {
+            // Click su cella per nuovo appuntamento
+            document.addEventListener('click', (e) => {
+                if (e.target.classList.contains('slot-cell')) {
+                    openQuickInput(e.target, e.target.dataset.date, e.target.dataset.time);
+                }
+                
+                if (!e.target.closest('.appointment')) {
+                    deselectAppointment();
+                }
+                
+                hideContextMenu();
+            });
+            
+            // Drag & Drop
+            document.querySelectorAll('.slot-cell').forEach(cell => {
+                cell.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    cell.classList.add('drop-target');
+                });
+                
+                cell.addEventListener('dragleave', (e) => {
+                    cell.classList.remove('drop-target');
+                });
+                
+                cell.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    cell.classList.remove('drop-target');
+                    
+                    if (draggedAppointment) {
+                        moveAppointment(draggedAppointment.id, cell.dataset.date, cell.dataset.time);
+                        draggedAppointment = null;
+                    }
+                });
+            });
+            
+            // Toolbar
+            document.getElementById('btn-today').addEventListener('click', () => {
+                setCurrentWeek();
+                renderCalendar();
+                renderAppointments();
+            });
+            
+            document.getElementById('btn-prev-week').addEventListener('click', () => {
+                currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+                updateWeekDisplay();
+                renderCalendar();
+                renderAppointments();
+            });
+            
+            document.getElementById('btn-next-week').addEventListener('click', () => {
+                currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+                updateWeekDisplay();
+                renderCalendar();
+                renderAppointments();
+            });
+            
+            document.getElementById('btn-copy').addEventListener('click', copyAppointment);
+            document.getElementById('btn-delete').addEventListener('click', deleteSelectedAppointment);
+            
+            // Quick Input
+            document.getElementById('quick-input-overlay').addEventListener('click', closeQuickInput);
+            document.getElementById('btn-cancel-quick').addEventListener('click', closeQuickInput);
+            document.getElementById('btn-save-quick').addEventListener('click', saveQuickAppointment);
+            
+            document.getElementById('quick-patient').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    saveQuickAppointment();
+                }
+            });
+            
+            // Context menu
+            document.getElementById('menu-edit').addEventListener('click', () => {
+                editAppointment(selectedAppointment);
+                hideContextMenu();
+            });
+            document.getElementById('menu-copy').addEventListener('click', () => {
+                copyAppointment();
+                hideContextMenu();
+            });
+            document.getElementById('menu-delete').addEventListener('click', () => {
+                deleteSelectedAppointment();
+                hideContextMenu();
+            });
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey) {
+                    if (e.key === 'c') {
+                        e.preventDefault();
+                        copyAppointment();
+                    }
+                } else if (e.key === 'Delete') {
+                    deleteSelectedAppointment();
+                } else if (e.key === 'Escape') {
+                    deselectAppointment();
+                    closeQuickInput();
+                    hideContextMenu();
+                }
+            });
+        }
+
+        // === QUICK INPUT - POSIZIONAMENTO INTELLIGENTE ===
+        let quickInputData = null;
+
+        function openQuickInput(cellElement, date, time) {
+            const modal = document.getElementById('quick-input-modal');
+            const overlay = document.getElementById('quick-input-overlay');
+            const dateObj = new Date(date);
+            const formatter = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+            
+            document.getElementById('quick-input-info').textContent = 
+                `${formatter.format(dateObj)} alle ${time}`;
+            
+            quickInputData = { date, time };
+            
+            // Reset form
+            document.getElementById('quick-patient').value = '';
+            document.getElementById('quick-notes').value = '';
+            
+            // Mostra overlay e modal
+            overlay.classList.add('active');
+            modal.classList.add('active');
+            
+            // Posizionamento intelligente
+            setTimeout(() => {
+                const modalRect = modal.getBoundingClientRect();
+                const cellRect = cellElement.getBoundingClientRect();
+                const viewportWidth = window.innerWidth;
+                const viewportHeight = window.innerHeight;
+                
+                let left = cellRect.left;
+                let top = cellRect.bottom + 10;
+                
+                // Se esce a destra, sposta a sinistra
+                if (left + modalRect.width > viewportWidth - 20) {
+                    left = viewportWidth - modalRect.width - 20;
+                }
+                
+                // Se esce a sinistra, allinea a sinistra
+                if (left < 20) {
+                    left = 20;
+                }
+                
+                // Se esce in basso, metti sopra
+                if (top + modalRect.height > viewportHeight - 20) {
+                    top = cellRect.top - modalRect.height - 10;
+                }
+                
+                // Se esce anche sopra, centra verticalmente
+                if (top < 20) {
+                    top = (viewportHeight - modalRect.height) / 2;
+                }
+                
+                modal.style.left = `${left}px`;
+                modal.style.top = `${top}px`;
+            }, 10);
+            
+            document.getElementById('quick-patient').focus();
+        }
+
+        function closeQuickInput() {
+            document.getElementById('quick-input-modal').classList.remove('active');
+            document.getElementById('quick-input-overlay').classList.remove('active');
+            quickInputData = null;
+        }
+
+        function saveQuickAppointment() {
+            const patient = document.getElementById('quick-patient').value.trim();
+            
+            if (!patient) {
+                showNotification('Inserisci il nome del paziente', 'error');
+                return;
+            }
+            
+            const prestazione = document.getElementById('quick-prestazione').value;
+            const ambulatorio = document.getElementById('quick-ambulatorio').value;
+            const notes = document.getElementById('quick-notes').value.trim();
+            
+            const newApp = {
+                id: 'app' + Date.now(),
+                date: quickInputData.date,
+                time: quickInputData.time,
+                slots: prestazioni[prestazione].slots,
+                patient,
+                prestazione,
+                ambulatorio,
+                notes
+            };
+            
+            appointments.push(newApp);
+            renderAppointments();
+            closeQuickInput();
+            
+            showNotification('Appuntamento creato!', 'success');
+        }
+
+        // === SELEZIONE ===
+        function selectAppointment(id) {
+            deselectAppointment();
+            selectedAppointment = id;
+            
+            const el = document.querySelector(`[data-id="${id}"]`);
+            if (el) el.classList.add('selected');
+            
+            document.getElementById('btn-copy').disabled = false;
+            document.getElementById('btn-delete').disabled = false;
+        }
+
+        function deselectAppointment() {
+            document.querySelectorAll('.appointment.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+            selectedAppointment = null;
+            
+            document.getElementById('btn-copy').disabled = true;
+            document.getElementById('btn-delete').disabled = true;
+        }
+
+        // === OPERAZIONI ===
+        function moveAppointment(id, newDate, newTime) {
+            const app = appointments.find(a => a.id === id);
+            if (app) {
+                app.date = newDate;
+                app.time = newTime;
+                renderAppointments();
+                showNotification('Appuntamento spostato', 'success');
+            }
+        }
+
+        function copyAppointment() {
+            if (selectedAppointment) {
+                copiedAppointment = appointments.find(a => a.id === selectedAppointment);
+                document.getElementById('btn-paste').disabled = false;
+                showNotification('Appuntamento copiato', 'info');
+            }
+        }
+
+        function deleteSelectedAppointment() {
+            if (selectedAppointment) {
+                if (confirm('Eliminare questo appuntamento?')) {
+                    appointments = appointments.filter(a => a.id !== selectedAppointment);
+                    renderAppointments();
+                    deselectAppointment();
+                    showNotification('Appuntamento eliminato', 'success');
+                }
+            }
+        }
+
+        function editAppointment(id) {
+            const app = appointments.find(a => a.id === id);
+            if (app) {
+                const cell = document.querySelector(`.slot-cell[data-date="${app.date}"][data-time="${app.time}"]`);
+                openQuickInput(cell, app.date, app.time);
+                
+                document.getElementById('quick-patient').value = app.patient;
+                document.getElementById('quick-prestazione').value = app.prestazione;
+                document.getElementById('quick-ambulatorio').value = app.ambulatorio;
+                document.getElementById('quick-notes').value = app.notes;
+                
+                document.getElementById('btn-save-quick').onclick = () => {
+                    app.patient = document.getElementById('quick-patient').value.trim();
+                    app.prestazione = document.getElementById('quick-prestazione').value;
+                    app.ambulatorio = document.getElementById('quick-ambulatorio').value;
+                    app.notes = document.getElementById('quick-notes').value.trim();
+                    app.slots = prestazioni[app.prestazione].slots;
+                    
+                    renderAppointments();
+                    closeQuickInput();
+                    showNotification('Appuntamento modificato', 'success');
+                    
+                    document.getElementById('btn-save-quick').onclick = saveQuickAppointment;
+                };
+            }
+        }
+
+        // === RESIZE ===
+        function startResize(app, e) {
+            const startY = e.clientY;
+            const startSlots = app.slots;
+            
+            function onMouseMove(e) {
+                const deltaY = e.clientY - startY;
+                const deltaSlots = Math.round(deltaY / SLOT_HEIGHT);
+                const newSlots = Math.max(1, startSlots + deltaSlots);
+                
+                app.slots = newSlots;
+                renderAppointments();
+            }
+            
+            function onMouseUp() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                showNotification('Durata modificata', 'success');
+            }
+            
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        }
+
+        // === CONTEXT MENU ===
+        function showContextMenu(x, y) {
+            const menu = document.getElementById('context-menu');
+            menu.style.left = `${x}px`;
+            menu.style.top = `${y}px`;
+            menu.classList.add('active');
+        }
+
+        function hideContextMenu() {
+            document.getElementById('context-menu').classList.remove('active');
+        }
+
+        // === UTILITY ===
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function calculateEndTime(startTime, slots) {
+            const [h, m] = startTime.split(':').map(Number);
+            const totalMinutes = h * 60 + m + (slots * config.slotDuration);
+            const endH = Math.floor(totalMinutes / 60);
+            const endM = totalMinutes % 60;
+            return `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`;
+        }
+
+        function getContrastColor(hexColor) {
+            const r = parseInt(hexColor.substr(1, 2), 16);
+            const g = parseInt(hexColor.substr(3, 2), 16);
+            const b = parseInt(hexColor.substr(5, 2), 16);
+            const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            return luminance > 0.5 ? '#000000' : '#FFFFFF';
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // === AVVIO ===
+        init();
+    </script>
+</body>
+</html>

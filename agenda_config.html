@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurazione Agenda - Day Hospital</title>
+    <style>
+        /* === RESET E BASE === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #2c3e50;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        /* === CONTAINER === */
+        .config-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* === HEADER === */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+
+        .header-actions {
+            margin-top: 1rem;
+            display: flex;
+            gap: 1rem;
+        }
+
+        /* === NAVIGATION TABS === */
+        .tabs {
+            background: white;
+            border-radius: 12px;
+            padding: 0.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #6b7280;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+
+        /* === PANNELLI CONFIGURAZIONE === */
+        .config-panel {
+            display: none;
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .config-panel.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .panel-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .panel-header h2 {
+            font-size: 1.5rem;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .panel-header p {
+            color: #6b7280;
+            font-size: 0.95rem;
+        }
+
+        /* === SEZIONI === */
+        .config-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title .icon {
+            font-size: 1.3rem;
+        }
+
+        /* === FORM GRID === */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-field label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-field input,
+        .form-field select {
+            padding: 0.7rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .form-field input:focus,
+        .form-field select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-field-help {
+            font-size: 0.85rem;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        /* === CHECKBOX GROUP === */
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.8rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .checkbox-item:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .checkbox-item label {
+            cursor: pointer;
+            font-size: 0.95rem;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        .checkbox-item.checked {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        /* === LISTA DINAMICA === */
+        .dynamic-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .list-item {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 1rem;
+            align-items: start;
+            padding: 1rem;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .list-item:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+        }
+
+        .list-item-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .list-item-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* === BOTTONI === */
+        .btn {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* === COLOR PICKER === */
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .color-preview {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 2px solid #d1d5db;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .color-preview:hover {
+            border-color: #667eea;
+            transform: scale(1.1);
+        }
+
+        input[type="color"] {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* === ACTIONS BAR === */
+        .actions-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 2px solid #e5e7eb;
+        }
+
+        /* === NOTIFICHE === */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            z-index: 2000;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            animation: slideInRight 0.3s;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification.success {
+            background: #10b981;
+            color: white;
+        }
+
+        .notification.error {
+            background: #ef4444;
+            color: white;
+        }
+
+        .notification.info {
+            background: #3b82f6;
+            color: white;
+        }
+
+        /* === ANTEPRIMA === */
+        .preview-box {
+            background: #f9fafb;
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .preview-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #6b7280;
+            margin-bottom: 1rem;
+        }
+
+        .preview-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .preview-tag {
+            background: white;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            border: 1px solid #e5e7eb;
+        }
+
+        .text-muted {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="config-container">
+        
+        <!-- HEADER -->
+        <div class="header">
+            <h1>⚙️ Configurazione Agenda</h1>
+            <p>Personalizza orari, ambulatori, prestazioni e operatori del Day Hospital</p>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="window.location.href='agenda_interactive.html'">
+                    <span>◀</span>
+                    <span>Torna all'Agenda</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- TABS NAVIGAZIONE -->
+        <div class="tabs">
+            <button class="tab active" data-tab="orari">📅 Orari e Giorni</button>
+            <button class="tab" data-tab="ambulatori">🏥 Ambulatori</button>
+            <button class="tab" data-tab="prestazioni">💉 Prestazioni</button>
+            <button class="tab" data-tab="operatori">👨‍⚕️ Operatori</button>
+        </div>
+
+        <!-- PANNELLO 1: ORARI E GIORNI -->
+        <div class="config-panel active" id="panel-orari">
+            <div class="panel-header">
+                <h2>Orari e Giorni Lavorativi</h2>
+                <p>Configura gli orari di apertura e i giorni della settimana</p>
+            </div>
+
+            <!-- Giorni della settimana -->
+            <div class="config-section">
+                <div class="section-title">
+                    <span class="icon">📆</span>
+                    <span>Giorni Lavorativi</span>
+                </div>
+                <div class="checkbox-group" id="days-container">
+                    <!-- Generato da JS -->
+                </div>
+            </div>
+
+            <!-- Configurazione slot -->
+            <div class="config-section">
+                <div class="section-title">
+                    <span class="icon">⏱️</span>
+                    <span>Configurazione Slot Temporali</span>
+                </div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Orario Inizio</label>
+                        <input type="time" id="start-time">
+                        <span class="form-field-help">Ora di apertura ambulatori</span>
+                    </div>
+                    <div class="form-field">
+                        <label>Orario Fine</label>
+                        <input type="time" id="end-time">
+                        <span class="form-field-help">Ora di chiusura ambulatori</span>
+                    </div>
+                    <div class="form-field">
+                        <label>Durata Slot (minuti)</label>
+                        <select id="slot-duration">
+                            <option value="5">5 minuti</option>
+                            <option value="10">10 minuti</option>
+                            <option value="15">15 minuti</option>
+                            <option value="20">20 minuti</option>
+                            <option value="30">30 minuti</option>
+                        </select>
+                        <span class="form-field-help">Granularità appuntamenti</span>
+                    </div>
+                </div>
+
+                <!-- Anteprima -->
+                <div class="preview-box">
+                    <div class="preview-title">📊 Anteprima Slot Giornalieri</div>
+                    <div class="preview-content" id="slots-preview"></div>
+                    <p class="text-muted mt-1">Totale: <strong id="total-slots">0 slot</strong> disponibili al giorno</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANNELLO 2: AMBULATORI -->
+        <div class="config-panel" id="panel-ambulatori">
+            <div class="panel-header">
+                <h2>Gestione Ambulatori</h2>
+                <p>Aggiungi, modifica o rimuovi gli ambulatori disponibili</p>
+            </div>
+
+            <div class="config-section">
+                <button class="btn btn-primary" id="btn-add-ambulatorio">
+                    <span>➕</span>
+                    <span>Aggiungi Ambulatorio</span>
+                </button>
+
+                <div class="dynamic-list mt-2" id="ambulatori-list">
+                    <!-- Generato da JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PANNELLO 3: PRESTAZIONI -->
+        <div class="config-panel" id="panel-prestazioni">
+            <div class="panel-header">
+                <h2>Gestione Prestazioni</h2>
+                <p>Configura le prestazioni con durata e colore identificativo</p>
+            </div>
+
+            <div class="config-section">
+                <button class="btn btn-primary" id="btn-add-prestazione">
+                    <span>➕</span>
+                    <span>Aggiungi Prestazione</span>
+                </button>
+
+                <div class="dynamic-list mt-2" id="prestazioni-list">
+                    <!-- Generato da JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PANNELLO 4: OPERATORI -->
+        <div class="config-panel" id="panel-operatori">
+            <div class="panel-header">
+                <h2>Gestione Operatori</h2>
+                <p>Aggiungi o rimuovi gli operatori del Day Hospital</p>
+            </div>
+
+            <div class="config-section">
+                <button class="btn btn-primary" id="btn-add-operatore">
+                    <span>➕</span>
+                    <span>Aggiungi Operatore</span>
+                </button>
+
+                <div class="dynamic-list mt-2" id="operatori-list">
+                    <!-- Generato da JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- BARRA AZIONI GLOBALE -->
+        <div class="actions-bar">
+            <div>
+                <button class="btn btn-secondary" id="btn-reset">
+                    <span>↻</span>
+                    <span>Ripristina Predefiniti</span>
+                </button>
+                <button class="btn btn-secondary" id="btn-export">
+                    <span>💾</span>
+                    <span>Esporta JSON</span>
+                </button>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn btn-secondary" onclick="window.location.href='agenda_interactive.html'">Annulla</button>
+                <button class="btn btn-success" id="btn-save-config">
+                    <span>💾</span>
+                    <span>Salva Configurazione</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        // === CONFIGURAZIONE PREDEFINITA ===
+        const DEFAULT_CONFIG = {
+            workingDays: ['mon', 'tue', 'wed', 'thu', 'fri'],
+            startTime: '08:00',
+            endTime: '18:00',
+            slotDuration: 10,
+            ambulatori: ['Ambulatorio 1', 'Ambulatorio 2', 'Ambulatorio 3', 'Sala medicazioni'],
+            prestazioni: [
+                { id: 'ctrl_press', nome: 'Controllo pressorio', slots: 1, colore: '#4CAF50' },
+                { id: 'iniezione', nome: 'Iniezione', slots: 1, colore: '#2196F3' },
+                { id: 'medicazione', nome: 'Medicazione', slots: 2, colore: '#FF9800' },
+                { id: 'prelievo', nome: 'Prelievo', slots: 1, colore: '#9C27B0' }
+            ],
+            operatori: [
+                { nome: 'Luca', ruolo: 'infermiere' },
+                { nome: 'Maria', ruolo: 'infermiere' },
+                { nome: 'Giuseppe', ruolo: 'oss' }
+            ]
+        };
+
+        let config = { ...DEFAULT_CONFIG };
+
+        // === CARICAMENTO INIZIALE ===
+        function init() {
+            loadConfig();
+            setupTabs();
+            renderAllPanels();
+            setupEventListeners();
+            updateSlotsPreview();
+            
+            console.log('⚙️ Configurazione caricata:', config);
+        }
+
+        // === SALVATAGGIO/CARICAMENTO ===
+        function saveConfig() {
+            try {
+                localStorage.setItem('agendaConfig', JSON.stringify(config));
+                showNotification('✅ Configurazione salvata con successo!', 'success');
+                console.log('💾 Configurazione salvata:', config);
+                return true;
+            } catch (error) {
+                console.error('Errore salvataggio:', error);
+                showNotification('❌ Errore nel salvataggio', 'error');
+                return false;
+            }
+        }
+
+        function loadConfig() {
+            try {
+                const saved = localStorage.getItem('agendaConfig');
+                if (saved) {
+                    config = JSON.parse(saved);
+                    console.log('📂 Configurazione caricata da localStorage');
+                } else {
+                    config = { ...DEFAULT_CONFIG };
+                    console.log('📋 Uso configurazione predefinita');
+                }
+            } catch (error) {
+                console.error('Errore caricamento:', error);
+                config = { ...DEFAULT_CONFIG };
+            }
+        }
+
+        function resetToDefaults() {
+            if (confirm('Ripristinare le impostazioni predefinite? Le modifiche non salvate verranno perse.')) {
+                config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+                renderAllPanels();
+                updateSlotsPreview();
+                showNotification('↻ Impostazioni ripristinate', 'info');
+            }
+        }
+
+        function exportConfig() {
+            const dataStr = JSON.stringify(config, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'agenda_config.json';
+            a.click();
+            showNotification('💾 Configurazione esportata', 'success');
+        }
+
+        // === RENDER PANNELLI ===
+        function renderAllPanels() {
+            renderDays();
+            renderOrari();
+            renderAmbulatori();
+            renderPrestazioni();
+            renderOperatori();
+        }
+
+        function renderDays() {
+            const container = document.getElementById('days-container');
+            const days = [
+                { id: 'mon', label: 'Lunedì' },
+                { id: 'tue', label: 'Martedì' },
+                { id: 'wed', label: 'Mercoledì' },
+                { id: 'thu', label: 'Giovedì' },
+                { id: 'fri', label: 'Venerdì' },
+                { id: 'sat', label: 'Sabato' },
+                { id: 'sun', label: 'Domenica' }
+            ];
+
+            container.innerHTML = days.map(day => {
+                const checked = config.workingDays.includes(day.id);
+                return `
+                    <div class="checkbox-item ${checked ? 'checked' : ''}" data-day="${day.id}">
+                        <input type="checkbox" id="day-${day.id}" ${checked ? 'checked' : ''}>
+                        <label for="day-${day.id}">${day.label}</label>
+                    </div>
+                `;
+            }).join('');
+
+            // Event listeners
+            container.querySelectorAll('.checkbox-item').forEach(item => {
+                const checkbox = item.querySelector('input');
+                const dayId = item.dataset.day;
+
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) {
+                        item.classList.add('checked');
+                        if (!config.workingDays.includes(dayId)) {
+                            config.workingDays.push(dayId);
+                        }
+                    } else {
+                        item.classList.remove('checked');
+                        config.workingDays = config.workingDays.filter(d => d !== dayId);
+                    }
+                });
+
+                item.addEventListener('click', (e) => {
+                    if (e.target !== checkbox) {
+                        checkbox.checked = !checkbox.checked;
+                        checkbox.dispatchEvent(new Event('change'));
+                    }
+                });
+            });
+        }
+
+        function renderOrari() {
+            document.getElementById('start-time').value = config.startTime;
+            document.getElementById('end-time').value = config.endTime;
+            document.getElementById('slot-duration').value = config.slotDuration;
+        }
+
+        function renderAmbulatori() {
+            const list = document.getElementById('ambulatori-list');
+            list.innerHTML = config.ambulatori.map((amb, index) => `
+                <div class="list-item">
+                    <div class="list-item-content">
+                        <div class="form-field">
+                            <label>Nome Ambulatorio</label>
+                            <input type="text" value="${amb}" data-index="${index}" class="ambulatorio-input">
+                        </div>
+                    </div>
+                    <div class="list-item-actions">
+                        <button class="btn btn-danger btn-small btn-icon" onclick="removeAmbulatorio(${index})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Event listeners per input
+            list.querySelectorAll('.ambulatorio-input').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    config.ambulatori[index] = e.target.value;
+                });
+            });
+        }
+
+        function renderPrestazioni() {
+            const list = document.getElementById('prestazioni-list');
+            list.innerHTML = config.prestazioni.map((prest, index) => `
+                <div class="list-item">
+                    <div class="list-item-content">
+                        <div class="form-field">
+                            <label>Nome Prestazione</label>
+                            <input type="text" value="${prest.nome}" data-index="${index}" class="prestazione-nome">
+                        </div>
+                        <div class="form-field">
+                            <label>Durata (slot)</label>
+                            <select data-index="${index}" class="prestazione-slots">
+                                ${[1,2,3,4,6].map(n => `
+                                    <option value="${n}" ${prest.slots === n ? 'selected' : ''}>
+                                        ${n} slot (${n * config.slotDuration} min)
+                                    </option>
+                                `).join('')}
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label>Colore</label>
+                            <div class="color-picker-wrapper">
+                                <div class="color-preview" style="background: ${prest.colore};"></div>
+                                <input type="color" value="${prest.colore}" data-index="${index}" class="prestazione-colore">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="list-item-actions">
+                        <button class="btn btn-danger btn-small btn-icon" onclick="removePrestazione(${index})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Event listeners
+            list.querySelectorAll('.prestazione-nome').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    config.prestazioni[e.target.dataset.index].nome = e.target.value;
+                });
+            });
+
+            list.querySelectorAll('.prestazione-slots').forEach(select => {
+                select.addEventListener('change', (e) => {
+                    config.prestazioni[e.target.dataset.index].slots = parseInt(e.target.value);
+                });
+            });
+
+            list.querySelectorAll('.prestazione-colore').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const index = e.target.dataset.index;
+                    config.prestazioni[index].colore = e.target.value;
+                    e.target.previousElementSibling.style.background = e.target.value;
+                });
+            });
+        }
+
+        function renderOperatori() {
+            const list = document.getElementById('operatori-list');
+            list.innerHTML = config.operatori.map((op, index) => `
+                <div class="list-item">
+                    <div class="list-item-content">
+                        <div class="form-field">
+                            <label>Nome Operatore</label>
+                            <input type="text" value="${op.nome}" data-index="${index}" class="operatore-nome">
+                        </div>
+                        <div class="form-field">
+                            <label>Ruolo</label>
+                            <select data-index="${index}" class="operatore-ruolo">
+                                <option value="infermiere" ${op.ruolo === 'infermiere' ? 'selected' : ''}>Infermiere</option>
+                                <option value="oss" ${op.ruolo === 'oss' ? 'selected' : ''}>OSS</option>
+                                <option value="medico" ${op.ruolo === 'medico' ? 'selected' : ''}>Medico</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="list-item-actions">
+                        <button class="btn btn-danger btn-small btn-icon" onclick="removeOperatore(${index})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Event listeners
+            list.querySelectorAll('.operatore-nome').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    config.operatori[e.target.dataset.index].nome = e.target.value;
+                });
+            });
+
+            list.querySelectorAll('.operatore-ruolo').forEach(select => {
+                select.addEventListener('change', (e) => {
+                    config.operatori[e.target.dataset.index].ruolo = e.target.value;
+                });
+            });
+        }
+
+        // === AGGIUNGI/RIMUOVI ===
+        function addAmbulatorio() {
+            config.ambulatori.push('Nuovo ambulatorio');
+            renderAmbulatori();
+        }
+
+        function removeAmbulatorio(index) {
+            if (confirm('Eliminare questo ambulatorio?')) {
+                config.ambulatori.splice(index, 1);
+                renderAmbulatori();
+            }
+        }
+
+        function addPrestazione() {
+            config.prestazioni.push({
+                id: 'prest_' + Date.now(),
+                nome: 'Nuova prestazione',
+                slots: 1,
+                colore: '#9CA3AF'
+            });
+            renderPrestazioni();
+        }
+
+        function removePrestazione(index) {
+            if (confirm('Eliminare questa prestazione?')) {
+                config.prestazioni.splice(index, 1);
+                renderPrestazioni();
+            }
+        }
+
+        function addOperatore() {
+            config.operatori.push({
+                nome: 'Nuovo operatore',
+                ruolo: 'infermiere'
+            });
+            renderOperatori();
+        }
+
+        function removeOperatore(index) {
+            if (confirm('Eliminare questo operatore?')) {
+                config.operatori.splice(index, 1);
+                renderOperatori();
+            }
+        }
+
+        // === ANTEPRIMA SLOT ===
+        function updateSlotsPreview() {
+            const startTime = document.getElementById('start-time').value;
+            const endTime = document.getElementById('end-time').value;
+            const duration = parseInt(document.getElementById('slot-duration').value);
+
+            if (!startTime || !endTime) return;
+
+            const [startH, startM] = startTime.split(':').map(Number);
+            const [endH, endM] = endTime.split(':').map(Number);
+
+            const startMinutes = startH * 60 + startM;
+            const endMinutes = endH * 60 + endM;
+
+            const totalSlots = Math.floor((endMinutes - startMinutes) / duration);
+
+            document.getElementById('total-slots').textContent = `${totalSlots} slot`;
+
+            // Anteprima
+            const preview = document.getElementById('slots-preview');
+            preview.innerHTML = '';
+
+            let currentMinutes = startMinutes;
+            let count = 0;
+
+            while (currentMinutes < endMinutes && count < 10) {
+                const h = Math.floor(currentMinutes / 60);
+                const m = currentMinutes % 60;
+                const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+
+                const tag = document.createElement('span');
+                tag.className = 'preview-tag';
+                tag.textContent = timeStr;
+                preview.appendChild(tag);
+
+                currentMinutes += duration;
+                count++;
+            }
+
+            if (totalSlots > 10) {
+                const dots = document.createElement('span');
+                dots.className = 'preview-tag';
+                dots.textContent = '...';
+                preview.appendChild(dots);
+            }
+
+            // Aggiorna config
+            config.startTime = startTime;
+            config.endTime = endTime;
+            config.slotDuration = duration;
+        }
+
+        // === TABS ===
+        function setupTabs() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.config-panel').forEach(p => p.classList.remove('active'));
+
+                    tab.classList.add('active');
+                    const panelId = 'panel-' + tab.dataset.tab;
+                    document.getElementById(panelId).classList.add('active');
+                });
+            });
+        }
+
+        // === EVENT LISTENERS ===
+        function setupEventListeners() {
+            document.getElementById('start-time').addEventListener('change', updateSlotsPreview);
+            document.getElementById('end-time').addEventListener('change', updateSlotsPreview);
+            document.getElementById('slot-duration').addEventListener('change', updateSlotsPreview);
+
+            document.getElementById('btn-add-ambulatorio').addEventListener('click', addAmbulatorio);
+            document.getElementById('btn-add-prestazione').addEventListener('click', addPrestazione);
+            document.getElementById('btn-add-operatore').addEventListener('click', addOperatore);
+
+            document.getElementById('btn-save-config').addEventListener('click', saveConfig);
+            document.getElementById('btn-reset').addEventListener('click', resetToDefaults);
+            document.getElementById('btn-export').addEventListener('click', exportConfig);
+        }
+
+        // === NOTIFICHE ===
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // === AVVIO ===
+        window.addEventListener('DOMContentLoaded', init);
+
+        // Esponi funzioni globali
+        window.removeAmbulatorio = removeAmbulatorio;
+        window.removePrestazione = removePrestazione;
+        window.removeOperatore = removeOperatore;
+    </script>
+</body>
+</html>

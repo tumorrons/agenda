@@ -50,8 +50,20 @@ async function init() {
     
     // Carica appuntamenti dal server
     const data = await loadAppointmentsFromServer();
-    appointments = data.appointments || [];
-    setLastKnownUpdate(data.lastUpdate);
+    
+    // ATTENZIONE: data e' null se il server non risponde.
+    // NON scrivere `appointments = data.appointments || []`: in caso di errore
+    // si parte con l'agenda vuota e il primo salvataggio cancella gli
+    // appuntamenti di tutti sul file condiviso.
+    if (data) {
+        appointments = data.appointments;
+        setLastKnownUpdate(data.lastUpdate);
+        showNotification('✅ Connesso al server', 'success');
+    } else {
+        appointments = [];
+        serverReachable = false;   // blocca i salvataggi finche' non si ricarica
+        showNotification('❌ Server non raggiungibile: sola lettura', 'error');
+    }
     
     // ... resto del codice ...
     
@@ -60,10 +72,9 @@ async function init() {
     // Avvia sincronizzazione automatica
     startAutoSync((newAppointments) => {
         appointments = newAppointments;
+        serverReachable = true;
         renderAppointments();
     });
-    
-    showNotification('✅ Connesso al server', 'success');
 }
 ```
 
@@ -255,6 +266,27 @@ async function init() {
 ✅ Aggiunto indicatore stato connessione  
 ✅ Gestione lock lato server  
 ✅ Backup automatici lato server  
+
+---
+
+## ⚠️ REGOLE DA NON VIOLARE
+
+Queste tre regole nascono da errori realmente accaduti in produzione:
+
+1. **Mai trattare un errore di rete come "nessun appuntamento".**
+   `loadAppointmentsFromServer()` restituisce `null` quando fallisce, non una
+   lista vuota. Se il chiamante lo confonde con "agenda vuota", il salvataggio
+   successivo azzera il file condiviso per tutti.
+
+2. **Mai notificare l'errore ad ogni ciclo di sincronizzazione.**
+   La sincronizzazione gira ogni pochi secondi: se ogni tentativo fallito
+   registra un errore, in mezz'ora di server spento il log arriva a migliaia di
+   righe e nasconde i problemi veri. Il client segnala il passaggio
+   online→offline una volta sola e rallenta i tentativi.
+
+3. **Mai scrivere direttamente sul file condiviso con `open(..., 'w')`.**
+   Va usata la scrittura atomica (file temporaneo + rename) del server,
+   altrimenti i lettori vedono il file a meta'.
 
 ---
 

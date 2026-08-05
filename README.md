@@ -251,14 +251,41 @@ pip install flask flask-cors
 - Oppure elimina `data/appuntamenti.lock`
 
 **File corrotto**
-- Ripristina da backup
-- Oppure ricrea `appuntamenti.json`:
+
+Dalla versione 1.1 il ripristino è **automatico**: se `appuntamenti.json`
+risulta illeggibile, il server serve l'ultima copia valida e riscrive il file
+principale, segnalandolo in console con `🛟 Recupero dati dall'ultimo backup`.
+Nella pagina compare l'avviso *"Dati ripristinati da backup"*: controlla gli
+ultimi inserimenti prima di continuare.
+
+Se serve intervenire a mano (nessuna copia valida trovata):
+
+1. Chiudi l'agenda su **tutti** i PC (anche le finestre nere del server)
+2. Vai nella cartella `backup/`
+3. Copia `ultimo_valido.json` — oppure il `backup_*.json` più recente — in
+   `data/appuntamenti.json`
+4. Elimina `data/appuntamenti.lock` se presente
+5. Riavvia il server
+
+Come ultima risorsa, ricrea `appuntamenti.json`:
 ```json
 {
   "lastUpdate": 0,
   "appointments": []
 }
 ```
+
+### Log pieno di "Errore caricamento dati"
+
+Righe identiche ogni 2-3 secondi, per tutti gli utenti, sono il sintomo di un
+**file dati illeggibile**, non di un problema di rete: ogni ciclo di
+sincronizzazione ritenta e registra l'errore. Segui il ripristino qui sopra.
+
+Se invece le righe sono sporadiche e alternate a salvataggi riusciti, si tratta
+di letture avvenute durante una scrittura. La scrittura atomica introdotta in
+versione 1.1 elimina il problema: assicurati che **tutti** i PC usino la
+versione aggiornata, perché basta una vecchia copia in esecuzione sulla stessa
+cartella per continuare a troncare il file.
 
 ---
 

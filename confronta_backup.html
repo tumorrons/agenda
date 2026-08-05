@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confronta backup agenda</title>
+<style>
+  :root {
+    --paper:      #f2f5f3;
+    --card:       #ffffff;
+    --ink:        #0f1f1c;
+    --muted:      #5b6b67;
+    --line:       #d8e0dd;
+    --line-soft:  #e8eeec;
+    --accent:     #12655c;
+    --accent-bg:  #dff0ec;
+    --warn:       #8f4a12;
+    --warn-bg:    #fbeee0;
+    --danger:     #8f1f30;
+    --danger-bg:  #f9e3e6;
+    --shadow:     0 1px 2px rgba(15,31,28,.06), 0 8px 24px rgba(15,31,28,.05);
+
+    --display: "Palatino Linotype", "Book Antiqua", Palatino, "Iowan Old Style", Georgia, serif;
+    --body: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --data: Consolas, "SF Mono", ui-monospace, "Liberation Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:     #0e1614;
+      --card:      #16211f;
+      --ink:       #e6eeeb;
+      --muted:     #93a6a1;
+      --line:      #26332f;
+      --line-soft: #1d2926;
+      --accent:    #4fc3b3;
+      --accent-bg: #12302c;
+      --warn:      #e0a35f;
+      --warn-bg:   #33261a;
+      --danger:    #f08a99;
+      --danger-bg: #34191e;
+      --shadow:    0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:     #0e1614;
+    --card:      #16211f;
+    --ink:       #e6eeeb;
+    --muted:     #93a6a1;
+    --line:      #26332f;
+    --line-soft: #1d2926;
+    --accent:    #4fc3b3;
+    --accent-bg: #12302c;
+    --warn:      #e0a35f;
+    --warn-bg:   #33261a;
+    --danger:    #f08a99;
+    --danger-bg: #34191e;
+    --shadow:    0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+  }
+  :root[data-theme="light"] {
+    --paper:     #f2f5f3;
+    --card:      #ffffff;
+    --ink:       #0f1f1c;
+    --muted:     #5b6b67;
+    --line:      #d8e0dd;
+    --line-soft: #e8eeec;
+    --accent:    #12655c;
+    --accent-bg: #dff0ec;
+    --warn:      #8f4a12;
+    --warn-bg:   #fbeee0;
+    --danger:    #8f1f30;
+    --danger-bg: #f9e3e6;
+    --shadow:    0 1px 2px rgba(15,31,28,.06), 0 8px 24px rgba(15,31,28,.05);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* --- Intestazione --- */
+  header { display: flex; flex-direction: column; gap: .6rem; }
+
+  .eyebrow {
+    font-size: .72rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    line-height: 1.15;
+    margin: 0;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  .lede {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: 1.02rem;
+  }
+  .privacy {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    align-self: flex-start;
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: .35rem .85rem;
+    font-size: .82rem;
+    font-weight: 500;
+  }
+
+  /* --- Caricamento file --- */
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+  }
+
+  .slot {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem 1.2rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    position: relative;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .slot.dragover { border-color: var(--accent); background: var(--accent-bg); }
+  .slot.loaded { border-top: 3px solid var(--accent); }
+
+  .slot-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .slot-title { font-weight: 600; font-size: .95rem; }
+  .slot-role { font-size: .75rem; color: var(--muted); }
+
+  .drop {
+    border: 1.5px dashed var(--line);
+    border-radius: 8px;
+    padding: 1.1rem .9rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: .88rem;
+    cursor: pointer;
+    background: transparent;
+    width: 100%;
+    font-family: inherit;
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .drop:hover, .drop:focus-visible { border-color: var(--accent); color: var(--accent); }
+  .drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .filename {
+    font-family: var(--data);
+    font-size: .82rem;
+    word-break: break-all;
+    color: var(--ink);
+  }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+  .stat-label {
+    display: block;
+    font-size: .68rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .stat-value {
+    font-family: var(--data);
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .stat-value.small { font-size: .92rem; font-weight: 500; }
+
+  .slot-error {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-radius: 6px;
+    padding: .6rem .75rem;
+    font-size: .85rem;
+  }
+
+  /* --- Riepilogo confronto --- */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: .75rem;
+  }
+  .tile {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--line);
+    border-radius: 8px;
+    padding: .9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+  }
+  .tile.recuperabili { border-left-color: var(--warn); }
+  .tile.attuali      { border-left-color: var(--accent); }
+  .tile.comuni       { border-left-color: var(--muted); }
+  .tile.conflitti    { border-left-color: var(--danger); }
+  .tile-num {
+    font-family: var(--data);
+    font-size: 1.7rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .tile-name { font-size: .84rem; font-weight: 600; }
+  .tile-note { font-size: .78rem; color: var(--muted); }
+
+  /* --- Avviso --- */
+  .notice {
+    background: var(--warn-bg);
+    border-radius: 8px;
+    padding: 1rem 1.15rem;
+    font-size: .9rem;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+  }
+  .notice strong { color: var(--warn); }
+  .notice ol { margin: .2rem 0 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: .3rem; }
+
+  /* --- Controlli tabella --- */
+  .controls { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .chip {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: .38rem .85rem;
+    font-size: .85rem;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    transition: all .15s ease;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .chip .n { font-family: var(--data); font-variant-numeric: tabular-nums; opacity: .8; }
+
+  .search {
+    flex: 1 1 200px;
+    min-width: 180px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: .45rem .8rem;
+    font-family: inherit;
+    font-size: .9rem;
+  }
+  .search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+
+  /* --- Tabella --- */
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+  table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+  th {
+    text-align: left;
+    font-size: .7rem;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    padding: .7rem .8rem;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    background: var(--card);
+  }
+  td { padding: .6rem .8rem; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-family: var(--data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.note { color: var(--muted); font-size: .82rem; max-width: 22ch; }
+
+  .badge {
+    display: inline-block;
+    font-size: .72rem;
+    font-weight: 600;
+    padding: .18rem .5rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .badge.solo-backup  { background: var(--warn-bg);   color: var(--warn); }
+  .badge.solo-attuale { background: var(--accent-bg); color: var(--accent); }
+  .badge.comune       { background: var(--line-soft); color: var(--muted); }
+  .badge.diverso      { background: var(--danger-bg); color: var(--danger); }
+
+  .diff-fields { font-family: var(--data); font-size: .74rem; color: var(--danger); display: block; margin-top: .2rem; }
+
+  .empty { padding: 2.5rem 1rem; text-align: center; color: var(--muted); }
+  .more { padding: .9rem; text-align: center; }
+
+  /* --- Unione --- */
+  .merge {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.3rem 1.4rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  h2 {
+    font-family: var(--display);
+    font-size: 1.3rem;
+    margin: 0;
+    font-weight: 600;
+  }
+  .radio-row { display: flex; flex-wrap: wrap; gap: 1.2rem; font-size: .88rem; }
+  .radio-row label { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+
+  /* Il testo del pulsante deve restare leggibile su fondo accent in
+     entrambi i temi: chiaro sul verde scuro, scuro sul verde chiaro. */
+  :root            { --btn-text: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --btn-text: #06110f; } }
+  :root[data-theme="dark"]  { --btn-text: #06110f; }
+  :root[data-theme="light"] { --btn-text: #ffffff; }
+
+  .btn {
+    align-self: flex-start;
+    background: var(--accent);
+    color: var(--btn-text);
+    border: none;
+    border-radius: 8px;
+    padding: .7rem 1.3rem;
+    font-family: inherit;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter .15s ease;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .btn[disabled] { opacity: .4; cursor: not-allowed; filter: none; }
+
+  .hidden { display: none !important; }
+
+  footer {
+    color: var(--muted);
+    font-size: .82rem;
+    border-top: 1px solid var(--line);
+    padding-top: 1.2rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="eyebrow">Agenda Day Hospital &middot; recupero dati</span>
+    <h1>Confronta due file dell'agenda prima di sostituirli</h1>
+    <p class="lede">
+      Carica il file in uso e un backup: vedrai quali appuntamenti esistono solo
+      nell'uno o solo nell'altro, e potrai scaricare un file che li contiene
+      tutti e due. Nessun file viene modificato da questa pagina.
+    </p>
+    <span class="privacy">I file restano sul tuo computer: nulla viene inviato in rete</span>
+  </header>
+
+  <section class="slots">
+    <div class="slot" id="slot-a">
+      <div class="slot-head">
+        <span class="slot-title">File in uso</span>
+        <span class="slot-role">data\appuntamenti.json</span>
+      </div>
+      <button type="button" class="drop" data-target="a">
+        Scegli il file o trascinalo qui
+      </button>
+      <input type="file" accept=".json,application/json" class="hidden" id="input-a">
+      <div class="slot-body hidden" id="body-a"></div>
+    </div>
+
+    <div class="slot" id="slot-b">
+      <div class="slot-head">
+        <span class="slot-title">Backup da confrontare</span>
+        <span class="slot-role">backup\backup_*.json</span>
+      </div>
+      <button type="button" class="drop" data-target="b">
+        Scegli il file o trascinalo qui
+      </button>
+      <input type="file" accept=".json,application/json" class="hidden" id="input-b">
+      <div class="slot-body hidden" id="body-b"></div>
+    </div>
+  </section>
+
+  <section id="summary-section" class="hidden">
+    <div class="summary" id="summary"></div>
+  </section>
+
+  <div class="notice hidden" id="notice"></div>
+
+  <section id="table-section" class="hidden">
+    <div class="controls" id="controls"></div>
+    <div class="table-wrap" style="margin-top:.9rem">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th><th>Ora</th><th>Paziente</th>
+            <th>Prestazione</th><th>Ambulatorio</th><th>Note</th><th>Dove si trova</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="more hidden" id="more"></div>
+    </div>
+  </section>
+
+  <section class="merge hidden" id="merge">
+    <h2>Scarica un file con tutti gli appuntamenti</h2>
+    <p style="margin:0;color:var(--muted);font-size:.9rem;max-width:66ch">
+      Il file unito contiene gli appuntamenti di entrambi i file, senza duplicati.
+      Scaricalo, controllalo, e solo dopo copialo al posto di
+      <code style="font-family:var(--data)">appuntamenti.json</code> con l'agenda chiusa su tutti i PC.
+    </p>
+    <div id="conflict-choice" class="hidden">
+      <p style="margin:0 0 .4rem;font-size:.88rem;font-weight:600">
+        Per gli appuntamenti presenti in entrambi ma con dati diversi, tieni:
+      </p>
+      <div class="radio-row">
+        <label><input type="radio" name="pref" value="a" checked> la versione del file in uso</label>
+        <label><input type="radio" name="pref" value="b"> la versione del backup</label>
+      </div>
+    </div>
+    <button type="button" class="btn" id="btn-merge">Scarica il file unito</button>
+    <p style="margin:0;font-size:.85rem;color:var(--muted)" id="merge-info"></p>
+  </section>
+
+  <footer>
+    Pagina di sola lettura: apre i file che scegli tu, li confronta in memoria e
+    genera un nuovo file da scaricare. Non accede alla cartella di rete e non
+    sovrascrive nulla.
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var files = { a: null, b: null };
+  var righe = [];
+  var filtro = 'tutti';
+  var ricerca = '';
+  var LIMITE = 400;
+  var mostraTutto = false;
+
+  var ETICHETTE = {
+    'solo-backup':  'Solo nel backup',
+    'solo-attuale': 'Solo nel file in uso',
+    'comune':       'In entrambi',
+    'diverso':      'Dati diversi',
+    'singolo':      'Nel file caricato'
+  };
+
+  // --- Lettura file ---------------------------------------------------
+
+  function chiaveDi(app) {
+    if (app && typeof app.id === 'string' && app.id) return 'id:' + app.id;
+    // Senza id ricostruiamo una chiave dai campi che identificano lo slot
+    return 'k:' + [app.date, app.time, app.patient, app.ambulatorio]
+      .map(function (v) { return v == null ? '' : String(v).trim().toLowerCase(); })
+      .join('|');
+  }
+
+  function estraiAppuntamenti(dati) {
+    if (Array.isArray(dati)) return dati;
+    if (dati && Array.isArray(dati.appointments)) return dati.appointments;
+    return null;
+  }
+
+  function analizza(testo, nome) {
+    var dati = JSON.parse(testo);
+    var lista = estraiAppuntamenti(dati);
+    if (!lista) {
+      throw new Error('Questo file non contiene una lista di appuntamenti.');
+    }
+    var date = lista
+      .map(function (a) { return a && typeof a.date === 'string' ? a.date : null; })
+      .filter(Boolean)
+      .sort();
+    return {
+      nome: nome,
+      appuntamenti: lista,
+      totale: lista.length,
+      dal: date.length ? date[0] : null,
+      al: date.length ? date[date.length - 1] : null,
+      giorni: new Set(date).size,
+      byte: new Blob([testo]).size,
+      lastUpdate: dati && typeof dati.lastUpdate === 'number' ? dati.lastUpdate : null
+    };
+  }
+
+  function caricaFile(file, quale) {
+    var lettore = new FileReader();
+    lettore.onload = function () {
+      try {
+        files[quale] = analizza(String(lettore.result), file.name);
+        mostraScheda(quale, null);
+      } catch (e) {
+        files[quale] = null;
+        mostraScheda(quale, e.message || 'File non leggibile.');
+      }
+      aggiorna();
+    };
+    lettore.onerror = function () {
+      files[quale] = null;
+      mostraScheda(quale, 'Impossibile leggere il file.');
+      aggiorna();
+    };
+    lettore.readAsText(file);
+  }
+
+  // --- Presentazione scheda file --------------------------------------
+
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function dataIt(iso) {
+    if (!iso || iso.length < 10) return iso || '—';
+    var p = iso.slice(0, 10).split('-');
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
+
+  function peso(byte) {
+    if (byte < 1024) return byte + ' B';
+    if (byte < 1048576) return (byte / 1024).toFixed(0) + ' KB';
+    return (byte / 1048576).toFixed(2) + ' MB';
+  }
+
+  function mostraScheda(quale, errore) {
+    var box = document.getElementById('body-' + quale);
+    var slot = document.getElementById('slot-' + quale);
+    box.classList.remove('hidden');
+    slot.classList.toggle('loaded', !errore && !!files[quale]);
+    slot.querySelector('.drop').textContent = files[quale]
+      ? 'Scegli un altro file'
+      : 'Scegli il file o trascinalo qui';
+
+    if (errore) {
+      box.innerHTML = '<div class="slot-error">' + esc(errore) + '</div>';
+      return;
+    }
+    var f = files[quale];
+    box.innerHTML =
+      '<div class="filename">' + esc(f.nome) + '</div>' +
+      '<div class="stats">' +
+        '<div><span class="stat-label">Appuntamenti</span>' +
+          '<span class="stat-value">' + f.totale + '</span></div>' +
+        '<div><span class="stat-label">Periodo</span>' +
+          '<span class="stat-value small">' + dataIt(f.dal) + ' → ' + dataIt(f.al) + '</span></div>' +
+        '<div><span class="stat-label">Giorni</span>' +
+          '<span class="stat-value">' + f.giorni + '</span></div>' +
+        '<div><span class="stat-label">Dimensione</span>' +
+          '<span class="stat-value small">' + peso(f.byte) + '</span></div>' +
+      '</div>';
+  }
+
+  // --- Confronto -------------------------------------------------------
+
+  var CAMPI = ['date', 'time', 'slots', 'patient', 'prestazione', 'ambulatorio', 'notes'];
+
+  function campiDiversi(x, y) {
+    var chiavi = {};
+    Object.keys(x || {}).concat(Object.keys(y || {})).forEach(function (k) {
+      if (k !== 'id') chiavi[k] = true;
+    });
+    return Object.keys(chiavi).filter(function (k) {
+      return JSON.stringify(x ? x[k] : null) !== JSON.stringify(y ? y[k] : null);
+    });
+  }
+
+  function confronta() {
+    var a = files.a, b = files.b;
+    righe = [];
+
+    if (a && !b) {
+      a.appuntamenti.forEach(function (app) {
+        righe.push({ app: app, stato: 'singolo', diff: [] });
+      });
+    } else if (b && !a) {
+      b.appuntamenti.forEach(function (app) {
+        righe.push({ app: app, stato: 'singolo', diff: [] });
+      });
+    } else if (a && b) {
+      var mappaA = new Map(), mappaB = new Map();
+      a.appuntamenti.forEach(function (app) { mappaA.set(chiaveDi(app), app); });
+      b.appuntamenti.forEach(function (app) { mappaB.set(chiaveDi(app), app); });
+
+      mappaA.forEach(function (app, k) {
+        if (!mappaB.has(k)) {
+          righe.push({ app: app, stato: 'solo-attuale', diff: [], chiave: k });
+        } else {
+          var diff = campiDiversi(app, mappaB.get(k));
+          righe.push({
+            app: app, altro: mappaB.get(k), chiave: k,
+            stato: diff.length ? 'diverso' : 'comune', diff: diff
+          });
+        }
+      });
+      mappaB.forEach(function (app, k) {
+        if (!mappaA.has(k)) {
+          righe.push({ app: app, stato: 'solo-backup', diff: [], chiave: k });
+        }
+      });
+    }
+
+    righe.sort(function (r1, r2) {
+      var d = String(r1.app.date || '').localeCompare(String(r2.app.date || ''));
+      if (d !== 0) return d;
+      return String(r1.app.time || '').localeCompare(String(r2.app.time || ''));
+    });
+  }
+
+  function conta(stato) {
+    return righe.filter(function (r) { return r.stato === stato; }).length;
+  }
+
+  // --- Riepilogo e avviso ---------------------------------------------
+
+  function disegnaRiepilogo() {
+    var sez = document.getElementById('summary-section');
+    if (!files.a || !files.b) { sez.classList.add('hidden'); return; }
+    sez.classList.remove('hidden');
+
+    var recuperabili = conta('solo-backup');
+    var attuali = conta('solo-attuale');
+
+    document.getElementById('summary').innerHTML =
+      tile('recuperabili', recuperabili, 'Solo nel backup',
+           recuperabili ? 'Andrebbero persi sostituendo il file' : 'Il backup non aggiunge nulla') +
+      tile('attuali', attuali, 'Solo nel file in uso',
+           attuali ? 'Andrebbero persi ripristinando il backup' : 'Nessun inserimento recente') +
+      tile('comuni', conta('comune'), 'In entrambi', 'Identici nei due file') +
+      tile('conflitti', conta('diverso'), 'Dati diversi', 'Stesso appuntamento, contenuto differente');
+  }
+
+  function tile(classe, numero, nome, nota) {
+    return '<div class="tile ' + classe + '">' +
+      '<span class="tile-num">' + numero + '</span>' +
+      '<span class="tile-name">' + esc(nome) + '</span>' +
+      '<span class="tile-note">' + esc(nota) + '</span></div>';
+  }
+
+  function disegnaAvviso() {
+    var box = document.getElementById('notice');
+    if (!files.a || !files.b) { box.classList.add('hidden'); return; }
+
+    var recuperabili = conta('solo-backup');
+    var attuali = conta('solo-attuale');
+    box.classList.remove('hidden');
+
+    var testo = '';
+    if (recuperabili && attuali) {
+      testo = '<strong>Non sostituire un file con l\'altro.</strong> Ciascuno dei due contiene ' +
+        'appuntamenti che l\'altro non ha: ' + recuperabili + ' presenti solo nel backup e ' +
+        attuali + ' inseriti solo nel file in uso. Scarica il file unito qui sotto: li tiene tutti.';
+    } else if (recuperabili) {
+      testo = '<strong>Il backup contiene ' + recuperabili + ' appuntamenti in più</strong> ' +
+        'e nel file in uso non c\'è nulla che il backup non abbia. Puoi ripristinare il backup ' +
+        'senza perdere niente, oppure usare comunque il file unito.';
+    } else if (attuali) {
+      testo = '<strong>Il file in uso è già più completo del backup.</strong> ' +
+        'Contiene ' + attuali + ' appuntamenti che il backup non ha, e il backup non aggiunge nulla. ' +
+        'Non ripristinarlo.';
+    } else {
+      testo = '<strong>I due file contengono gli stessi appuntamenti.</strong>';
+    }
+
+    testo += '<ol><li>Un appuntamento cancellato apposta dopo il backup ricompare nel file unito: ' +
+      'controlla la colonna "Solo nel backup" prima di usarlo.</li>' +
+      '<li>Prima di sostituire il file, chiudi l\'agenda su tutti i PC e conserva una copia ' +
+      'di quello attuale.</li></ol>';
+
+    box.innerHTML = testo;
+  }
+
+  // --- Tabella ---------------------------------------------------------
+
+  function disegnaControlli() {
+    var stati = files.a && files.b
+      ? ['solo-backup', 'solo-attuale', 'diverso', 'comune']
+      : ['singolo'];
+
+    var html = '<button type="button" class="chip" data-f="tutti" aria-pressed="' +
+      (filtro === 'tutti') + '">Tutti <span class="n">' + righe.length + '</span></button>';
+
+    stati.forEach(function (s) {
+      var n = conta(s);
+      if (!n && s !== 'singolo') return;
+      html += '<button type="button" class="chip" data-f="' + s + '" aria-pressed="' +
+        (filtro === s) + '">' + ETICHETTE[s] + ' <span class="n">' + n + '</span></button>';
+    });
+
+    html += '<input type="search" class="search" id="search" placeholder="Cerca paziente, data, ambulatorio…" value="' +
+      esc(ricerca) + '">';
+
+    var box = document.getElementById('controls');
+    box.innerHTML = html;
+
+    box.querySelectorAll('.chip').forEach(function (b) {
+      b.addEventListener('click', function () {
+        filtro = b.getAttribute('data-f');
+        mostraTutto = false;
+        disegnaControlli();
+        disegnaTabella();
+      });
+    });
+
+    var input = document.getElementById('search');
+    input.addEventListener('input', function () {
+      ricerca = input.value;
+      mostraTutto = false;
+      disegnaTabella();
+    });
+  }
+
+  function filtrate() {
+    var q = ricerca.trim().toLowerCase();
+    return righe.filter(function (r) {
+      if (filtro !== 'tutti' && r.stato !== filtro) return false;
+      if (!q) return true;
+      return CAMPI.some(function (c) {
+        return String(r.app[c] == null ? '' : r.app[c]).toLowerCase().indexOf(q) !== -1;
+      });
+    });
+  }
+
+  function disegnaTabella() {
+    var sez = document.getElementById('table-section');
+    if (!righe.length) { sez.classList.add('hidden'); return; }
+    sez.classList.remove('hidden');
+
+    var elenco = filtrate();
+    var tbody = document.getElementById('tbody');
+    var more = document.getElementById('more');
+
+    if (!elenco.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty">Nessun appuntamento con questi criteri.</td></tr>';
+      more.classList.add('hidden');
+      return;
+    }
+
+    var visibili = mostraTutto ? elenco : elenco.slice(0, LIMITE);
+
+    tbody.innerHTML = visibili.map(function (r) {
+      var a = r.app;
+      var badge = r.stato === 'solo-backup' ? 'solo-backup'
+                : r.stato === 'solo-attuale' ? 'solo-attuale'
+                : r.stato === 'diverso' ? 'diverso' : 'comune';
+      var diff = r.diff && r.diff.length
+        ? '<span class="diff-fields">' + esc(r.diff.join(', ')) + '</span>' : '';
+      return '<tr>' +
+        '<td class="num">' + esc(dataIt(a.date)) + '</td>' +
+        '<td class="num">' + esc(a.time || '—') + '</td>' +
+        '<td>' + esc(a.patient || '—') + '</td>' +
+        '<td>' + esc(a.prestazione || '—') + '</td>' +
+        '<td>' + esc(a.ambulatorio || '—') + '</td>' +
+        '<td class="note">' + esc(a.notes || '') + '</td>' +
+        '<td><span class="badge ' + badge + '">' + ETICHETTE[r.stato] + '</span>' + diff + '</td>' +
+      '</tr>';
+    }).join('');
+
+    if (elenco.length > visibili.length) {
+      more.classList.remove('hidden');
+      more.innerHTML = '<button type="button" class="chip" id="btn-more">Mostra tutti gli altri ' +
+        (elenco.length - visibili.length) + '</button>';
+      document.getElementById('btn-more').addEventListener('click', function () {
+        mostraTutto = true;
+        disegnaTabella();
+      });
+    } else {
+      more.classList.add('hidden');
+    }
+  }
+
+  // --- Unione ----------------------------------------------------------
+
+  function disegnaUnione() {
+    var box = document.getElementById('merge');
+    if (!files.a || !files.b) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+
+    var conflitti = conta('diverso');
+    document.getElementById('conflict-choice').classList.toggle('hidden', conflitti === 0);
+
+    var totale = righe.length;
+    document.getElementById('merge-info').textContent =
+      'Il file unito conterrà ' + totale + ' appuntamenti: ' +
+      conta('comune') + ' presenti in entrambi, ' +
+      conta('solo-attuale') + ' solo nel file in uso, ' +
+      conta('solo-backup') + ' recuperati dal backup' +
+      (conflitti ? ', ' + conflitti + ' con dati diversi.' : '.');
+  }
+
+  function scaricaUnito() {
+    var pref = document.querySelector('input[name="pref"]:checked');
+    pref = pref ? pref.value : 'a';
+
+    var uniti = righe.map(function (r) {
+      if (r.stato === 'diverso' && pref === 'b' && r.altro) return r.altro;
+      return r.app;
+    });
+
+    var contenuto = JSON.stringify({
+      lastUpdate: Date.now(),
+      appointments: uniti
+    }, null, 2);
+
+    var oggi = new Date();
+    var nome = 'appuntamenti_unito_' + oggi.getFullYear() + '-' +
+      String(oggi.getMonth() + 1).padStart(2, '0') + '-' +
+      String(oggi.getDate()).padStart(2, '0') + '.json';
+
+    var url = URL.createObjectURL(new Blob([contenuto], { type: 'application/json' }));
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = nome;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  // --- Aggiornamento generale -----------------------------------------
+
+  function aggiorna() {
+    confronta();
+    if (files.a && files.b && conta('solo-backup') > 0 && filtro === 'tutti') {
+      filtro = 'solo-backup';   // e' cio' che l'utente sta cercando
+    }
+    disegnaRiepilogo();
+    disegnaAvviso();
+    disegnaControlli();
+    disegnaTabella();
+    disegnaUnione();
+  }
+
+  // --- Collegamenti interfaccia ---------------------------------------
+
+  ['a', 'b'].forEach(function (quale) {
+    var input = document.getElementById('input-' + quale);
+    var slot = document.getElementById('slot-' + quale);
+
+    slot.querySelector('.drop').addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () {
+      if (input.files && input.files[0]) caricaFile(input.files[0], quale);
+    });
+
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      slot.addEventListener(ev, function (e) {
+        e.preventDefault();
+        slot.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      slot.addEventListener(ev, function (e) {
+        e.preventDefault();
+        slot.classList.remove('dragover');
+      });
+    });
+    slot.addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) caricaFile(f, quale);
+    });
+  });
+
+  document.getElementById('btn-merge').addEventListener('click', scaricaUnito);
+})();
+</script>
+</body>
+</html>

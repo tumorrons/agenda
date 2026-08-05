@@ -141,6 +141,15 @@ async function saveAppointmentsToServer(appointments, options = {}) {
             const data = await response.json();
             registerSuccess();
             setLastKnownUpdate(data.lastUpdate);
+
+            // Abbiamo appena scritto noi: allineiamo il riferimento cosi' la
+            // sincronizzazione non riscarica l'intera agenda subito dopo
+            const modified = await fetchLastModified();
+            if (modified !== null) {
+                lastKnownModified = modified;
+                lastFullSync = Date.now();
+            }
+
             console.log('💾 Appuntamenti salvati sul server');
             return data;
 
@@ -224,6 +233,27 @@ async function saveConfigToServer(config) {
 }
 
 /**
+ * Chiede al server solo la data di modifica del file, senza scaricarlo.
+ *
+ * Serve a non riscaricare l'intera agenda ad ogni ciclo: con qualche migliaio
+ * di appuntamenti il file arriva a diversi MB e ogni utente lo rileggeva ogni
+ * pochi secondi dalla cartella di rete. Questa chiamata sono poche decine di
+ * byte e lato server e' una sola lettura di attributi, non del contenuto.
+ */
+async function fetchLastModified() {
+    try {
+        const response = await fetchWithTimeout(
+            `${API_BASE}/api/appointments/lastupdate?t=${Date.now()}`, {}, 4000
+        );
+        if (!response.ok) return null;
+        const data = await response.json();
+        return typeof data.lastUpdate === 'number' ? data.lastUpdate : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Verifica stato server
  */
 async function checkServerStatus() {
@@ -237,9 +267,16 @@ async function checkServerStatus() {
 
 // === SINCRONIZZAZIONE AUTOMATICA ===
 
-let lastKnownUpdate = 0;
+let lastKnownUpdate = 0;      // valore del campo lastUpdate dentro i dati
+let lastKnownModified = 0;    // data di modifica del file vista dal server
+let lastFullSync = 0;         // quando abbiamo scaricato tutto l'ultima volta
 let syncTimer = null;
 let syncStopped = true;
+
+// Ogni tanto ricarichiamo comunque tutto, anche se la data di modifica sembra
+// invariata: su SMB gli attributi del file possono restare in cache e farci
+// perdere una modifica fatta da un altro PC.
+const FULL_SYNC_EVERY = 60000;
 
 /**
  * Avvia sincronizzazione automatica.
@@ -265,10 +302,26 @@ function startAutoSync(callback, intervalMs = 5000) {
     const runSync = async () => {
         if (syncStopped) return;
         try {
+            // 1. Chiediamo solo se il file e' cambiato (poche decine di byte)
+            const modified = await fetchLastModified();
+            const scaduto = Date.now() - lastFullSync > FULL_SYNC_EVERY;
+
+            if (modified !== null && modified === lastKnownModified && !scaduto) {
+                return;  // niente di nuovo: nessun download
+            }
+
+            // 2. Solo ora scarichiamo davvero gli appuntamenti
             const data = await loadAppointmentsFromServer();
 
             // null = errore di rete: teniamo i dati che abbiamo gia' a video
-            if (data && data.lastUpdate > lastKnownUpdate) {
+            if (!data) return;
+
+            lastFullSync = Date.now();
+            if (modified !== null) {
+                lastKnownModified = modified;
+            }
+
+            if (data.lastUpdate > lastKnownUpdate) {
                 console.log('🔄 Rilevati aggiornamenti dal server');
                 lastKnownUpdate = data.lastUpdate;
 

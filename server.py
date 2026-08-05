@@ -47,6 +47,11 @@ WRITE_RETRY_DELAY = 0.2
 BACKUP_PRUNE_EVERY = 10  # ripulisci la cartella backup ogni N salvataggi (listdir su rete e' lento)
 MAX_BACKUPS = 50
 
+# Oltre questa soglia il file condiviso diventa pesante da leggere e scrivere
+# sulla rete, e conviene archiviare lo storico (vedi /api/appointments/archive)
+SIZE_WARNING_MB = 1.0
+ARCHIVE_DIR = './archivio'
+
 # Serializza le scritture provenienti dai thread di QUESTO processo.
 # Il file di lock si occupa invece dei processi sugli altri PC.
 _write_lock = threading.Lock()
@@ -58,7 +63,7 @@ EMPTY_APPOINTMENTS = {'lastUpdate': 0, 'appointments': []}
 # === INIZIALIZZAZIONE ===
 def init_directories():
     """Crea le directory necessarie se non esistono"""
-    for directory in [DATA_DIR, CONFIG_DIR, BACKUP_DIR]:
+    for directory in [DATA_DIR, CONFIG_DIR, BACKUP_DIR, ARCHIVE_DIR]:
         if not os.path.exists(directory):
             os.makedirs(directory)
             print(f"✅ Creata directory: {directory}")
@@ -242,6 +247,30 @@ def read_appointments():
 
     print("❌ Nessun backup valido disponibile")
     return dict(EMPTY_APPOINTMENTS), 'vuoto'
+
+
+def describe_data_file():
+    """Dimensione e numero di appuntamenti, per capire quando serve archiviare"""
+    info = {'fileMB': 0.0, 'appuntamenti': 0, 'troppoGrande': False}
+    try:
+        info['fileMB'] = round(os.path.getsize(APPOINTMENTS_FILE) / 1048576, 2)
+        data = read_json_retry(APPOINTMENTS_FILE, retries=1)
+        if is_valid_appointments(data):
+            info['appuntamenti'] = len(data['appointments'])
+    except Exception:
+        pass
+    info['troppoGrande'] = info['fileMB'] >= SIZE_WARNING_MB
+    return info
+
+def log_data_file_size():
+    """Stampa in console la dimensione del file dati, con avviso se eccessiva"""
+    info = describe_data_file()
+    print(f"📊 File dati: {info['fileMB']} MB, {info['appuntamenti']} appuntamenti")
+    if info['troppoGrande']:
+        print(f"⚠️  Il file supera {SIZE_WARNING_MB} MB: ogni PC lo rilegge in continuazione")
+        print( "    dalla cartella di rete. Conviene archiviare lo storico:")
+        print( "    POST /api/appointments/archive  {\"before\": \"AAAA-MM-GG\"}")
+    return info
 
 
 # === GESTIONE LOCK ===
@@ -457,6 +486,106 @@ def save_config():
         print(f"❌ Errore salvataggio configurazione: {e}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/appointments/archive', methods=['POST'])
+def archive_appointments():
+    """
+    Sposta nell'archivio gli appuntamenti precedenti a una data.
+
+    Il file condiviso viene riletto e riscritto da tutti i PC in continuazione:
+    piu' e' grande, piu' lente diventano le operazioni e piu' si allarga la
+    finestra in cui qualcosa puo' andare storto. Archiviare lo storico lo
+    riporta a dimensioni ragionevoli.
+
+    Richiede una data esplicita (nessun valore predefinito: non archiviamo
+    dati clinici per iniziativa del programma):
+        POST /api/appointments/archive  {"before": "2026-01-01"}
+
+    Gli appuntamenti archiviati NON vengono cancellati: finiscono in
+    archivio/appuntamenti_fino_<data>.json, e il file principale viene
+    riscritto solo dopo che l'archivio e' stato verificato rileggendolo.
+    """
+    body = request.get_json(silent=True) or {}
+    before = body.get('before')
+
+    if not isinstance(before, str) or len(before) != 10:
+        return jsonify({'error': 'Specificare "before" in formato AAAA-MM-GG'}), 400
+
+    try:
+        datetime.strptime(before, '%Y-%m-%d')
+    except ValueError:
+        return jsonify({'error': 'Data non valida, usare AAAA-MM-GG'}), 400
+
+    user_id = request.headers.get('X-User-ID', 'unknown')
+    if not acquire_lock(user_id, timeout=15):
+        return jsonify({'error': 'File in uso da altro utente'}), 423
+
+    try:
+        with _write_lock:
+            data, source = read_appointments()
+            if source == 'vuoto':
+                return jsonify({'error': 'Dati non leggibili, archiviazione annullata'}), 500
+
+            # Un appuntamento senza data valida resta nel file principale:
+            # meglio tenerlo sotto gli occhi che archiviarlo per sbaglio
+            da_archiviare = [a for a in data['appointments']
+                             if isinstance(a.get('date'), str) and a['date'] < before]
+            da_tenere = [a for a in data['appointments'] if a not in da_archiviare]
+
+            if not da_archiviare:
+                return jsonify({'success': True, 'archiviati': 0,
+                                'rimasti': len(da_tenere),
+                                'messaggio': 'Nessun appuntamento precedente a questa data'})
+
+            archive_file = os.path.join(ARCHIVE_DIR, f'appuntamenti_fino_{before}.json')
+
+            # Se esiste gia' un archivio per lo stesso periodo, lo uniamo
+            esistenti = []
+            if os.path.exists(archive_file):
+                try:
+                    vecchio = read_json_retry(archive_file)
+                    if is_valid_appointments(vecchio):
+                        esistenti = vecchio['appointments']
+                except Exception as e:
+                    return jsonify({'error': f'Archivio esistente illeggibile: {e}'}), 500
+
+            ids_nuovi = {a.get('id') for a in da_archiviare}
+            uniti = [a for a in esistenti if a.get('id') not in ids_nuovi] + da_archiviare
+
+            write_json_atomic(archive_file, {
+                'lastUpdate': int(time.time() * 1000),
+                'archiviatoIl': datetime.now().isoformat(timespec='seconds'),
+                'appointments': uniti
+            })
+
+            # Verifica: rileggiamo l'archivio PRIMA di toccare il file principale
+            verifica = read_json_retry(archive_file)
+            if not is_valid_appointments(verifica) or len(verifica['appointments']) != len(uniti):
+                return jsonify({'error': 'Verifica archivio fallita, file principale non modificato'}), 500
+
+            create_backup(data)
+
+            nuovo = dict(data)
+            nuovo['appointments'] = da_tenere
+            nuovo['lastUpdate'] = int(time.time() * 1000)
+            write_json_atomic(APPOINTMENTS_FILE, nuovo)
+            write_json_atomic(LAST_GOOD_FILE, nuovo)
+
+        print(f"📚 Archiviati {len(da_archiviare)} appuntamenti precedenti al {before} "
+              f"({archive_file}), rimasti {len(da_tenere)}")
+        return jsonify({
+            'success': True,
+            'archiviati': len(da_archiviare),
+            'rimasti': len(da_tenere),
+            'archivio': os.path.basename(archive_file)
+        })
+
+    except Exception as e:
+        print(f"❌ Errore archiviazione: {e}")
+        return jsonify({'error': str(e)}), 500
+
+    finally:
+        remove_lock()
+
 @app.route('/api/lock/check', methods=['GET'])
 def check_lock_status():
     """Verifica stato lock"""
@@ -468,7 +597,8 @@ def get_status():
     return jsonify({
         'status': 'running',
         'version': '1.1',
-        'timestamp': int(time.time() * 1000)
+        'timestamp': int(time.time() * 1000),
+        **describe_data_file()
     })
 
 @app.route('/api/appointments/lastupdate', methods=['GET'])
@@ -513,6 +643,8 @@ if __name__ == '__main__':
         print("⚠️  Il file appuntamenti era danneggiato ed e' stato ripristinato dal backup")
     elif _source == 'vuoto':
         print("⛔ ATTENZIONE: nessun dato leggibile. Ripristina un backup manualmente!")
+
+    log_data_file_size()
 
     # Avvia thread cleanup
     cleanup_thread = threading.Thread(target=cleanup_old_locks, daemon=True)

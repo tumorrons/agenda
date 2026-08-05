@@ -275,6 +275,34 @@ Come ultima risorsa, ricrea `appuntamenti.json`:
 }
 ```
 
+### Il file appuntamenti è diventato grande
+
+Il file condiviso viene riletto e riscritto da tutti i PC in continuazione, e
+cresce indefinitamente perché gli appuntamenti passati non vengono mai rimossi.
+Ordine di grandezza: **circa 245 byte per appuntamento**, quindi ~1,4 MB per
+anno con 40 appuntamenti al giorno, ~4 MB con 60.
+
+Più il file è grande, più aumentano sia il traffico di rete sia la probabilità
+di errori: misurato su 600 letture con 3 PC che salvano contemporaneamente,
+la percentuale di letture fallite passa da **3% a 50 KB** a **22% a 2,7 MB**.
+
+Per controllare la situazione:
+
+- all'avvio il server stampa `📊 File dati: X MB, N appuntamenti`
+- oppure apri `http://localhost:5000/api/status`
+
+Se compare l'avviso di superamento soglia, archivia lo storico:
+
+```
+POST http://localhost:5000/api/appointments/archive
+{ "before": "2026-01-01" }
+```
+
+Gli appuntamenti precedenti a quella data finiscono in
+`archivio/appuntamenti_fino_2026-01-01.json`. **Non vengono cancellati**: il
+file principale viene riscritto solo dopo che l'archivio è stato riletto e
+verificato. L'operazione è ripetibile senza duplicare nulla.
+
 ### Log pieno di "Errore caricamento dati"
 
 Righe identiche ogni 2-3 secondi, per tutti gli utenti, sono il sintomo di un
